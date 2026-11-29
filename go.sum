@@ -30,12 +30,12 @@ github.com/pmezard/go-difflib v1.0.0 h1:4DBwDE0NGyQoBHbLQYPwSUPoCMWR5BEzIk/f1lZb
 github.com/pmezard/go-difflib v1.0.0/go.mod h1:iKH77koFhYxTK1pcRnkKkqfTogsbg7gZNVY4sRDYZ/4=
 github.com/rivo/uniseg v0.4.7 h1:WUdvkW8uEhrYfLC4ZzdpI2ztxP1I582+49Oc5Mq64VQ=
 github.com/rivo/uniseg v0.4.7/go.mod h1:FN3SvrM+Zdj16jyLfmOkMNblXMcoc8DfTHruCPUcx88=
-github.com/romaine-life/auth v0.1.75 h1:azzHSSHEGTUi1fx80uF5sSEDzB5vVOX40LgkbBto0XQ=
-github.com/romaine-life/auth v0.1.75/go.mod h1:Z7QmAx+OASAclFXQYOhSB7x2a6qulKsVGj/yyMdv3kM=
+github.com/romaine-life/auth v0.1.76 h1:V1EYxHcxLLfSAg2miGVfgNNT89dc41QyjVzcaMCW1oA=
+github.com/romaine-life/auth v0.1.76/go.mod h1:Z7QmAx+OASAclFXQYOhSB7x2a6qulKsVGj/yyMdv3kM=
 github.com/romaine-life/fzt v0.2.122 h1:cKEunFIpdWZeGTmHZ2dzkGwzHgxPE1sPhMiebHDE4zM=
 github.com/romaine-life/fzt v0.2.122/go.mod h1:jt2ld8HxIBYAcLxpmZe1DFZr/KCoCxEOR2g6bXBCy0I=
-github.com/romaine-life/fzt-frontend v0.1.97 h1:/Vl3XZT0yVAzvqVc2zHX4QO9TaSVxrLVnVRj9sPoEkg=
-github.com/romaine-life/fzt-frontend v0.1.97/go.mod h1:tSWSwC2gkrb0624rUe2TBXYSSkOBhoNmAPDRo2D4csc=
+github.com/romaine-life/fzt-frontend v0.1.98 h1:rQRH+CegIR8XQlUC0imbdv49uuMYhPmSH5LWWPfhodw=
+github.com/romaine-life/fzt-frontend v0.1.98/go.mod h1:he8KhrmM73Uf3XNe6rMwmCZDrmIWdyAjX4X2KhgWHhc=
 github.com/romaine-life/fzt-terminal v0.1.219 h1:bE0+/3R78SJfQMjbqSwlyUDNdAsqrFgtz2v7XjcF0P4=
 github.com/romaine-life/fzt-terminal v0.1.219/go.mod h1:ucBikUx4V3XnGwq6VLTpFWhQDdooL2ucZ45Ukx+g5sA=
 github.com/romaine-life/logline v0.1.5 h1:z1b1u03xHjU83gh3KqXjvHO3vw1bTWO39XJyUBYezf4=
