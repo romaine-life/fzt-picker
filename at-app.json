@@ -23,6 +23,13 @@
             "runLevel": "limited",
             "logon": "interactive"
           }
+        ],
+        "logs": [
+          "%LOCALAPPDATA%\\fzt-picker\\fzt-picker.log",
+          {
+            "app": "fzt-files",
+            "path": "%LOCALAPPDATA%\\fzt-files\\fzt-files.log"
+          }
         ]
       },
       "handoff": {
