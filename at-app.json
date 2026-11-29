@@ -11,7 +11,23 @@
         "fzt_picker_hook-windows-amd64.dll": "fzt_picker_hook.dll",
         "fzt_picker_shim-windows-amd64.dll": "fzt_picker_shim.dll"
       },
-      "entry": "fzt-picker.exe"
+      "entry": "fzt-picker.exe",
+      "registers": {
+        "tasks": [
+          {
+            "name": "fzt-picker",
+            "program": "fzt-picker.exe",
+            "triggers": [
+              "logon"
+            ],
+            "runLevel": "limited",
+            "logon": "interactive"
+          }
+        ]
+      },
+      "handoff": {
+        "task": "fzt-picker"
+      }
     }
   }
 }
