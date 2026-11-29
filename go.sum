@@ -34,10 +34,10 @@ github.com/romaine-life/auth v0.1.75 h1:azzHSSHEGTUi1fx80uF5sSEDzB5vVOX40LgkbBto
 github.com/romaine-life/auth v0.1.75/go.mod h1:Z7QmAx+OASAclFXQYOhSB7x2a6qulKsVGj/yyMdv3kM=
 github.com/romaine-life/fzt v0.2.122 h1:cKEunFIpdWZeGTmHZ2dzkGwzHgxPE1sPhMiebHDE4zM=
 github.com/romaine-life/fzt v0.2.122/go.mod h1:jt2ld8HxIBYAcLxpmZe1DFZr/KCoCxEOR2g6bXBCy0I=
-github.com/romaine-life/fzt-frontend v0.1.96 h1:3HXx3eBCd3/FIClQcPa3RQaaR+1pT1Q8wsO2eDB/GVc=
-github.com/romaine-life/fzt-frontend v0.1.96/go.mod h1:ZHpSNg+1EnX8nZPBndDLfVpaqBCaQYRjEaGL7GElzbc=
-github.com/romaine-life/fzt-terminal v0.1.217 h1:pUK/jIxkxDpl8f7iiNbib4+/XTRv9Rd6KKwKzDu+Hpw=
-github.com/romaine-life/fzt-terminal v0.1.217/go.mod h1:1J1dpJn5zhec1UZkgPQVAeMYUd9BGyad/nnXpSxTVsc=
+github.com/romaine-life/fzt-frontend v0.1.97 h1:/Vl3XZT0yVAzvqVc2zHX4QO9TaSVxrLVnVRj9sPoEkg=
+github.com/romaine-life/fzt-frontend v0.1.97/go.mod h1:tSWSwC2gkrb0624rUe2TBXYSSkOBhoNmAPDRo2D4csc=
+github.com/romaine-life/fzt-terminal v0.1.218 h1:lMGAH1xebhzeB75UumoowKiClFZwu9nX5AsroV3suw4=
+github.com/romaine-life/fzt-terminal v0.1.218/go.mod h1:fAHL7nuRQyIbBH3yIutwJupV+0lv2+OCPPhPBl4IRx0=
 github.com/romaine-life/logline v0.1.5 h1:z1b1u03xHjU83gh3KqXjvHO3vw1bTWO39XJyUBYezf4=
 github.com/romaine-life/logline v0.1.5/go.mod h1:zJcP0wuqoC+eolAaPsbT7rD+Ia9tHkPLeAiFXuh6jbo=
 github.com/romaine-life/one-copy v0.1.2 h1:FyYjGRNF6bZ/xZ6AlGfEUNpmjdfg5scKs5JTZsaA9/0=
