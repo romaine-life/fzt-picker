@@ -5,7 +5,7 @@ go 1.26.1
 require (
 	github.com/gdamore/tcell/v2 v2.13.10
 	github.com/romaine-life/fzt v0.2.122
-	github.com/romaine-life/fzt-terminal v0.1.216
+	github.com/romaine-life/fzt-terminal v0.1.217
 	github.com/romaine-life/logline v0.1.5
 	github.com/romaine-life/one-copy v0.1.2
 	golang.org/x/sys v0.49.0
@@ -22,7 +22,7 @@ require (
 	github.com/lucasb-eyer/go-colorful v1.3.0 // indirect
 	github.com/mtibben/percent v0.2.1 // indirect
 	github.com/rivo/uniseg v0.4.7 // indirect
-	github.com/romaine-life/auth v0.1.74 // indirect
+	github.com/romaine-life/auth v0.1.75 // indirect
 	github.com/romaine-life/fzt-frontend v0.1.96 // indirect
 	golang.org/x/crypto v0.58.0 // indirect
 	golang.org/x/term v0.47.0 // indirect
