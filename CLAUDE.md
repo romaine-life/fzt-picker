@@ -77,7 +77,7 @@ The command list is one copy, opened from the at menu's "manage files" (FP-17): 
 
 Files are never replaced: `moveFile` is `MoveFileEx` with no replace flag, and a copy is written to `<name>.fzt-files-part`, then named. Stopping or failing removes the part, and a move between drives removes its source only after the copy is complete. Escape stops a running copy. Delete uses the Recycle Bin (`SHFileOperationW`, which shows its own dialog in the one case it would otherwise destroy an item silently, too big for the bin). On a network or removable drive there is no bin, and the confirmation row says it can't be undone. A failure shows in the panel and asks the last blank again.
 
-Log: `%LOCALAPPDATA%\fzt-files\fzt-files.log`, through `log-search --app fzt-files`. It's copied to the NAS, so a line holds what happened and never a path or a name. `FZT_FILES_DATA` moves it for a test run. Testing: [TESTING.md](TESTING.md).
+Log: `%LOCALAPPDATA%\fzt-files\fzt-files.log`, through `search logs --app fzt-files`. It's copied to the NAS, so a line holds what happened and never a path or a name. `FZT_FILES_DATA` moves it for a test run. Testing: [TESTING.md](TESTING.md).
 
 ## Dependencies
 
@@ -144,7 +144,7 @@ The shim and hook DLLs load into every GUI process and the frontend DLL into eve
 
 ## Logging
 
-The injector, shim and hook DLL log to `%LOCALAPPDATA%\fzt-picker\fzt-picker.log` (`windows/handoff`'s `log`), the estate's one log line written by logline (AHT-204): time with zone, the host process's `pid=`, level, a fixed message and `key=value` fields. The hook's and injector's values go through logline's `redact`; the shim's (`log::unmasked`) hold only the hook path the injector published and Windows' error text, and skip it, since its patterns would add 1.3 MB to the shim every GUI process loads. logline opens and closes the file for each line, so lines from many hooked processes never split, and moves it to `.old` past 1 MiB. log-ship sends it to the pile (`log-search --app fzt-picker`). `FZT_PICKER_LOG` names another file. Until 2026-11 it was `%TEMP%\picker.log`, `[pid] picker: ...` lines with no time; a process that still holds an older shim or hook keeps writing there until it exits.
+The injector, shim and hook DLL log to `%LOCALAPPDATA%\fzt-picker\fzt-picker.log` (`windows/handoff`'s `log`), the estate's one log line written by logline (AHT-204): time with zone, the host process's `pid=`, level, a fixed message and `key=value` fields. The hook's and injector's values go through logline's `redact`; the shim's (`log::unmasked`) hold only the hook path the injector published and Windows' error text, and skip it, since its patterns would add 1.3 MB to the shim every GUI process loads. logline opens and closes the file for each line, so lines from many hooked processes never split, and moves it to `.old` past 1 MiB. log-ship sends it to the pile (`search logs --app fzt-picker`). `FZT_PICKER_LOG` names another file. Until 2026-11 it was `%TEMP%\picker.log`, `[pid] picker: ...` lines with no time; a process that still holds an older shim or hook keeps writing there until it exits.
 
 ## Changelog
 
