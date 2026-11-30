@@ -182,7 +182,7 @@ python=$(python -c "import sys;print(sys.executable)")
 tools=$(cygpath -w "$PWD/tools/hidden-desktop")
 picker='C:\Program Files\at-home\fzt-picker\current\fzt-picker-frontend.exe'
 mkdir -p /tmp/fp-qa/sub
-python tools/hidden-desktop/hidden_launch.py "fp-term-$$" '"C:\Program Files\at-home\at-home-tools\current\tmux-throwaway.exe" start fpqa -- -s q -x 90 -y 26'
+python tools/hidden-desktop/hidden_launch.py "fp-term-$$" '"C:\Program Files\at-home\tmux-throwaway\current\tmux-throwaway.exe" start fpqa -- -s q -x 90 -y 26'
 MSYS_NO_PATHCONV=1 tmux -L fpqa set -g remain-on-exit on
 MSYS_NO_PATHCONV=1 tmux -L fpqa respawn-pane -k -t q "$python" "$tools\caller.py" "$(cygpath -w /tmp/fp-qa)\pick.json" "$picker" --folders-only --start-dir "$(cygpath -w /tmp/fp-qa)"
 MSYS_NO_PATHCONV=1 tmux -L fpqa capture-pane -p -t q
