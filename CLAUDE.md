@@ -6,7 +6,7 @@ fzt's fuzzy finder as a file picker, in two forms, plus `fzt-files`, a file mana
 - **Standalone frontend:** a terminal picker in `cmd/fzt-picker-frontend/`, on Windows (the `explore` at-command) and macOS (the work Mac's `launch-claude` runs it in a tmux pane).
 - **`fzt-files`:** file management by chained command palettes, in `cmd/fzt-files/`. Windows only. See [fzt-files](#fzt-files).
 
-Forgejo is the source: https://forgejo.romaine.life/romaine-life/fzt-picker. GitHub's `romaine-life/fzt-picker` is its push mirror, so a branch pushed there is overwritten, and a machine that can't reach Forgejo can't land a change here.
+Forgejo is the source: <https://forgejo.romaine.life/romaine-life/fzt-picker>. GitHub's `romaine-life/fzt-picker` is its push mirror, so a branch pushed there is overwritten, and a machine that can't reach Forgejo can't land a change here.
 
 ## Architecture
 
@@ -122,7 +122,7 @@ GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -p 4 -o fzt-picker-frontend-darw
 
 CI is pipeline-templates' `go`, `rust` and `release` suites, with fzt-picker's settings in its `fleet.json` entry; `pull-request check` runs their checks before a push. A pull request runs the checks whose files changed, on upstairspc's Windows runner: gofmt, `go vet` and `go test` (with the WinLibs gcc cgo needs), rustfmt, clippy (`-D warnings`) and `cargo test`, and the release build. A merge to main builds and releases: the next `v0.1.N`, the Rust binaries and the frontend DLL built on Windows (which fails if the DLL imports a MinGW runtime DLL), the Go programs and the Mac frontend cross-compiled on Linux, every Windows binary signed, then home-sync on every PC. A take-up of fzt or fzt-terminal comes from the Go suite once strip-owner delivers either.
 
-The Mac frontend also builds on GitHub from the push mirror (`.github/workflows/macos.yml`), which nothing on Forgejo waits for: every push vets it and runs `go test ./picker` on a real Mac (`hidden_darwin_test.go` runs only there), and the release tag, which the mirror carries once the Forgejo release publishes, gets a GitHub release holding `fzt-picker-frontend-darwin-arm64` for the work Mac, which can't reach Forgejo.
+The Mac frontend also builds on GitHub from the push mirror (`.github/workflows/macos.yaml`), which nothing on Forgejo waits for: every push vets it and runs `go test ./picker` on a real Mac (`hidden_darwin_test.go` runs only there), and the release tag, which the mirror carries once the Forgejo release publishes, gets a GitHub release holding `fzt-picker-frontend-darwin-arm64` for the work Mac, which can't reach Forgejo.
 
 Testing, including the file dialog on a hidden desktop so nothing reaches the screen: [TESTING.md](TESTING.md).
 
