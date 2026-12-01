@@ -5,7 +5,7 @@ go 1.26.1
 require (
 	github.com/gdamore/tcell/v2 v2.13.10
 	github.com/romaine-life/fzt v0.2.123
-	github.com/romaine-life/fzt-terminal v0.1.227
+	github.com/romaine-life/fzt-terminal v0.1.228
 	github.com/romaine-life/logline v0.1.6
 	github.com/romaine-life/one-copy v0.1.2
 	golang.org/x/sys v0.50.0
