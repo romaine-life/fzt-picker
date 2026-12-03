@@ -59,12 +59,13 @@ pub fn direct(list: &[Command], args: &[String]) -> Result<(usize, Vec<String>),
         return Err(DirectError::Usage);
     }
     let path = abs(&args[1]).map_err(DirectError::Failed)?;
-    let info = match std::fs::symlink_metadata(&path) {
+    // Go's os.Lstat, failing in Go's words (goos).
+    let info = match goos::lstat(&path) {
         Ok(i) => i,
         Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
             return Err(DirectError::Failed(format!("{path} doesn't exist")));
         }
-        Err(e) => return Err(DirectError::Failed(format!("lstat {path}: {}", ops::plain(&e)))),
+        Err(e) => return Err(DirectError::Failed(e.to_string())),
     };
     let kind = if info.is_dir() { " folder" } else { " file" };
     Ok((find(&format!("{verb}{kind}")), vec![path]))

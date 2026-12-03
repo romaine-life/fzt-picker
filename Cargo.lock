@@ -246,7 +246,8 @@ name = "fzt-files"
 version = "0.1.0"
 dependencies = [
  "fzt",
- "gopath",
+ "goos",
+ "gopath 0.1.0 (git+https://forgejo.romaine.life/romaine-life/gopath?tag=v0.1.1)",
  "jiff",
  "logline 0.1.0 (git+https://forgejo.romaine.life/romaine-life/logline?tag=v0.1.6)",
  "one-copy 0.1.0 (git+https://forgejo.romaine.life/romaine-life/one-copy?tag=v0.1.2)",
@@ -332,6 +333,25 @@ dependencies = [
  "cfg-if",
  "libc",
  "r-efi",
+]
+
+[[package]]
+name = "goos"
+version = "0.1.0"
+source = "git+https://forgejo.romaine.life/romaine-life/goos?tag=v0.1.2#4ad846bc7b324d765dd6c0660da0bdc50976414f"
+dependencies = [
+ "gopath 0.1.0 (git+https://forgejo.romaine.life/romaine-life/gopath?tag=v0.1.0)",
+ "libc",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "gopath"
+version = "0.1.0"
+source = "git+https://forgejo.romaine.life/romaine-life/gopath?tag=v0.1.0#6db20a40edd72a476ed33911117ca7d35f82a356"
+dependencies = [
+ "gostrings",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -630,7 +650,7 @@ name = "picker"
 version = "0.1.0"
 dependencies = [
  "fzt",
- "gopath",
+ "gopath 0.1.0 (git+https://forgejo.romaine.life/romaine-life/gopath?tag=v0.1.1)",
  "libc",
  "serde",
  "serde_json",

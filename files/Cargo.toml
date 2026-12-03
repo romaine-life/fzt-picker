@@ -16,6 +16,8 @@ path = "src/main.rs"
 [dependencies]
 fzt = { workspace = true }
 gopath = { workspace = true }
+# Go's os.Lstat, its errors worded as Go's.
+goos = { git = "https://forgejo.romaine.life/romaine-life/goos", tag = "v0.1.2" }
 picker = { path = "../picker" }
 logline = { git = "https://forgejo.romaine.life/romaine-life/logline", tag = "v0.1.6" }
 one-copy = { git = "https://forgejo.romaine.life/romaine-life/one-copy", tag = "v0.1.2" }

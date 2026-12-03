@@ -16,10 +16,7 @@
 //! as the answers do, so neither depends on the drive or folder they ran in. Windows only, as
 //! the program is.
 //!
-//! One difference is known, and only it is let through: a name Windows refuses (`a<b`) is
-//! `lstat <path>: ...` here and `CreateFile <path>: ...` in Go, whose `os.Lstat` on Windows
-//! names the call that failed. It goes when goos, the house's port of Go's file calls, has
-//! `lstat` and fzt-files takes it.
+//! No difference is let through.
 #![cfg(windows)]
 
 use std::path::Path;
@@ -183,14 +180,6 @@ fn record() {
     std::fs::write(cases_file(), lines).unwrap();
 }
 
-/// The known difference: the same answer but `lstat` for Go's `CreateFile`.
-fn lstat_wording(go: &Case, rust: &Case) -> bool {
-    let (gp, rp) = ("fzt-files: CreateFile ", "fzt-files: lstat ");
-    go.code == rust.code
-        && go.stdout == rust.stdout
-        && go.stderr.strip_prefix(gp).is_some_and(|g| rust.stderr.strip_prefix(rp) == Some(g))
-}
-
 #[test]
 fn matches_go() {
     let exe = std::env::var("FZT_FILES_EXE").unwrap_or_else(|_| env!("CARGO_BIN_EXE_fzt-files").to_string());
@@ -198,16 +187,13 @@ fn matches_go() {
     let want: Vec<Case> = text.lines().map(|l| serde_json::from_str(l).unwrap()).collect();
     assert_eq!(want.len(), CASES.len(), "cases.jsonl is recorded from CASES; record it again");
     let mut differ = Vec::new();
-    let mut known = 0;
     for w in &want {
         let args: Vec<&str> = w.args.iter().map(String::as_str).collect();
         let got = run(&exe, &args);
-        if &got != w && lstat_wording(w, &got) {
-            known += 1;
-        } else if &got != w {
+        if &got != w {
             differ.push(format!("{:?}\n  go:   {:?}\n  rust: {:?}", w.args, w, got));
         }
     }
-    println!("{} cases compared, {} differ, {known} only in lstat's wording", want.len(), differ.len());
+    println!("{} cases compared, {} differ", want.len(), differ.len());
     assert!(differ.is_empty(), "{}", differ.join("\n"));
 }
