@@ -5,7 +5,6 @@
 
 use std::time::{Duration, SystemTime};
 
-use fzt::gopath;
 use logline::Logger;
 use picker::stamp;
 

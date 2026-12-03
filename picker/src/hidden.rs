@@ -26,7 +26,7 @@ pub fn is_hidden_file(path: &str) -> bool {
 /// read is hidden too: there is nothing to open.
 #[cfg(target_os = "macos")]
 pub fn is_hidden_file(path: &str) -> bool {
-    if fzt::gopath::base(path).starts_with('.') {
+    if gopath::base(path).starts_with('.') {
         return true;
     }
     let Ok(c) = std::ffi::CString::new(path) else {
@@ -43,5 +43,5 @@ pub fn is_hidden_file(path: &str) -> bool {
 /// Elsewhere (no picker ships there; it builds for the tests): a dot name.
 #[cfg(not(any(windows, target_os = "macos")))]
 pub fn is_hidden_file(path: &str) -> bool {
-    fzt::gopath::base(path).starts_with('.')
+    gopath::base(path).starts_with('.')
 }

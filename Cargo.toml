@@ -16,6 +16,8 @@ members = [
 # The Rust fzt: folders loaded as they are entered (FZT2-15), and a terminal
 # that draws on the console, so a caller can capture the pick (FZT-84).
 fzt = { git = "https://forgejo.romaine.life/romaine-life/fzt", tag = "v0.2.130" }
+# Go's path/filepath (ATT-114).
+gopath = { git = "https://forgejo.romaine.life/romaine-life/gopath", tag = "v0.1.1" }
 
 [profile.release]
 panic = "abort"

@@ -112,7 +112,7 @@ cargo test -j 4 --workspace
 
 CI is pipeline-templates' `rust` and `release` suites, with fzt-picker's settings in its `fleet.json` entry; `pull-request check` runs their checks before a push. A pull request runs rustfmt, clippy (`-D warnings`) and `cargo test` on upstairspc's Windows runner, and the release build. A merge to main builds and releases the next `v0.1.N`: each binary and DLL as `<name>-windows-amd64`, signed, which at-app.json maps to its installed name, then home-sync on every PC.
 
-`.github/workflows/macos.yaml` still builds the Go picker for the work Mac on the GitHub push mirror. With the Go gone it fails there; nothing on Forgejo waits for it. It stays as it is until Nelson says whether the work Mac still needs fzt-picker builds.
+Nothing builds fzt-picker for a Mac: the GitHub mirror's `macos.yaml`, which built the Go picker for the work Mac, was removed with the Go. fzt-picker on a Mac is wanted someday and is FP-19.
 
 Testing, including the file dialog on a hidden desktop so nothing reaches the screen: [TESTING.md](TESTING.md).
 
@@ -137,6 +137,10 @@ The shim and hook DLLs load into every GUI process and the frontend DLL into eve
 The injector, shim and hook DLL log to `%LOCALAPPDATA%\fzt-picker\fzt-picker.log` (`windows/handoff`'s `log`), the estate's one log line written by logline (AHT-204): time with zone, the host process's `pid=`, level, a fixed message and `key=value` fields. The hook's and injector's values go through logline's `redact`; the shim's (`log::unmasked`) hold only the hook path the injector published and Windows' error text, and skip it, since its patterns would add 1.3 MB to the shim every GUI process loads. logline opens and closes the file for each line, so lines from many hooked processes never split, and moves it to `.old` past 1 MiB. log-ship sends it to the pile (`search logs --app fzt-picker`). `FZT_PICKER_LOG` names another file. Until 2026-11 it was `%TEMP%\picker.log`, `[pid] picker: ...` lines with no time; a process that still holds an older shim or hook keeps writing there until it exits.
 
 ## Changelog
+
+### 2026-12-03: Shared path rules, no Mac build
+
+- Paths are cleaned, joined and split by gopath, the house's shared port of Go's `path/filepath`, instead of the Rust fzt's private copy; `fzt-files`' private `Abs` is gopath's, which is Windows' own full path as Go's is, so `C:name`, `\name` and a trailing dot or space resolve as the Go build resolved them. `files/tests/compare.rs` runs 51 command lines whose answers were recorded from the last Go build: before this, 11 differed; now 4, each only in naming the failed call `lstat` where Go's `os.Lstat` says `CreateFile`, which goes when goos has Go's Lstat. The comparison names the drive, the case folder and its parent as placeholders, so it runs the same on any drive (CI's temporary folder is on D:). The GitHub mirror's `macos.yaml`, failing since the Go was removed, is gone; a Mac build is FP-19. OpenProject SES-439 and SES-442 (ATT-52).
 
 ### 2026-12-03: Rust
 

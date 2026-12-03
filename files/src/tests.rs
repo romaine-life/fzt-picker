@@ -32,7 +32,7 @@ fn temp() -> (tempfile::TempDir, String) {
 }
 
 fn join(a: &str, b: &str) -> String {
-    fzt::gopath::join(&[a, b])
+    gopath::join(&[a, b])
 }
 
 fn write(path: &str, text: &str) {
@@ -63,7 +63,7 @@ fn rename_moves_the_name_and_can_change_case() {
     let (_t, dir) = temp();
     write(&join(&dir, "a.wav"), "a");
     let target = ops::rename_entry(&Fs::default(), &join(&dir, "a.wav"), "A.WAV").unwrap();
-    assert_eq!(fzt::gopath::base(&target), "A.WAV");
+    assert_eq!(gopath::base(&target), "A.WAV");
     let names: Vec<String> =
         std::fs::read_dir(&dir).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into_owned()).collect();
     assert_eq!(names, vec!["A.WAV".to_string()]);
@@ -641,7 +641,7 @@ fn operations_named_by_fzt_files_cmp() {
                 if a == "<b>/take/" {
                     return format!("{base}\\take\\");
                 }
-                fzt::gopath::clean(&a.replace("<b>", &base))
+                gopath::clean(&a.replace("<b>", &base))
             })
             .collect();
         std::env::set_current_dir(&base).unwrap();

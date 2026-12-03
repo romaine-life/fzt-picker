@@ -15,6 +15,7 @@ path = "src/main.rs"
 
 [dependencies]
 fzt = { workspace = true }
+gopath = { workspace = true }
 picker = { path = "../picker" }
 logline = { git = "https://forgejo.romaine.life/romaine-life/logline", tag = "v0.1.6" }
 one-copy = { git = "https://forgejo.romaine.life/romaine-life/one-copy", tag = "v0.1.2" }

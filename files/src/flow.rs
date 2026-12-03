@@ -6,7 +6,6 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, Weak};
 
-use fzt::gopath;
 use fzt::state::{Config, Item, ItemAction, PANEL_FAILED, PANEL_OK, PANEL_RUNNING, State};
 use fzt::terminal::Pick;
 use picker::{Options, new_config, start_items};

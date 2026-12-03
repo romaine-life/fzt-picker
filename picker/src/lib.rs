@@ -4,7 +4,6 @@
 //! The file dialog, `fzt-picker-frontend` and `fzt-files` build their
 //! sessions from it, so they behave the same.
 
-use fzt::gopath;
 use fzt::gostr::equal_fold;
 use fzt::provider::{Provider, TreeProvider};
 use fzt::state::{Config, Item};

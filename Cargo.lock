@@ -246,6 +246,7 @@ name = "fzt-files"
 version = "0.1.0"
 dependencies = [
  "fzt",
+ "gopath",
  "jiff",
  "logline 0.1.0 (git+https://forgejo.romaine.life/romaine-life/logline?tag=v0.1.6)",
  "one-copy 0.1.0 (git+https://forgejo.romaine.life/romaine-life/one-copy?tag=v0.1.2)",
@@ -332,6 +333,20 @@ dependencies = [
  "libc",
  "r-efi",
 ]
+
+[[package]]
+name = "gopath"
+version = "0.1.0"
+source = "git+https://forgejo.romaine.life/romaine-life/gopath?tag=v0.1.1#762cae1d087b1cdc41b8edc06023f3989fd0fae1"
+dependencies = [
+ "gostrings",
+ "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "gostrings"
+version = "0.1.0"
+source = "git+https://forgejo.romaine.life/romaine-life/gostrings?tag=v0.1.0#7be406021a488db0c40a2eedde6be94d8fadd4ea"
 
 [[package]]
 name = "hashbrown"
@@ -615,6 +630,7 @@ name = "picker"
 version = "0.1.0"
 dependencies = [
  "fzt",
+ "gopath",
  "libc",
  "serde",
  "serde_json",

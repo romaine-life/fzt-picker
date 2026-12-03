@@ -8,8 +8,6 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::SystemTime;
 
-use fzt::gopath;
-
 /// Marks a copy in progress: a finished name in a folder is always a
 /// finished copy.
 pub const PART_SUFFIX: &str = ".fzt-files-part";

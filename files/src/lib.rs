@@ -14,7 +14,6 @@ pub mod ops;
 mod tests;
 
 use flow::{Command, FlowRef, TITLE, commands, home_config, home_items, new_flow};
-use fzt::gopath;
 use info::app_log;
 
 pub const USAGE: &str = "fzt-files: file management by chained command palettes.
@@ -39,24 +38,9 @@ pub enum DirectError {
     Failed(String),
 }
 
-/// Go's filepath.Abs: the path cleaned, against the working folder when
-/// it is relative.
+/// Go's filepath.Abs: on Windows, Windows' own full path for it, cleaned.
 pub fn abs(path: &str) -> Result<String, String> {
-    if is_abs(path) {
-        return Ok(gopath::clean(path));
-    }
-    let wd = std::env::current_dir().map_err(|e| e.to_string())?;
-    Ok(gopath::join(&[&wd.to_string_lossy(), path]))
-}
-
-/// Go's filepath.IsAbs on Windows: a drive and a root, or a UNC path.
-fn is_abs(path: &str) -> bool {
-    let b = path.as_bytes();
-    let sep = |c: u8| c == b'\\' || c == b'/';
-    if b.len() >= 2 && sep(b[0]) && sep(b[1]) {
-        return true;
-    }
-    b.len() >= 3 && b[1] == b':' && sep(b[2])
+    gopath::abs(path).map_err(|e| e.to_string())
 }
 
 /// The command the arguments name and its first answers. What the path is
