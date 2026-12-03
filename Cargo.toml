@@ -1,6 +1,21 @@
 [workspace]
 resolver = "2"
-members = ["windows/handoff", "windows/hook", "windows/injector", "windows/shim", "windows/test-trigger"]
+members = [
+    "picker",
+    "frontend",
+    "files",
+    "windows/frontend-dll",
+    "windows/handoff",
+    "windows/hook",
+    "windows/injector",
+    "windows/shim",
+    "windows/test-trigger",
+]
+
+[workspace.dependencies]
+# The Rust fzt: folders loaded as they are entered (FZT2-15), and a terminal
+# that draws on the console, so a caller can capture the pick (FZT-84).
+fzt = { git = "https://forgejo.romaine.life/romaine-life/fzt", tag = "v0.2.130" }
 
 [profile.release]
 panic = "abort"

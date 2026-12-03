@@ -2,7 +2,7 @@
 
     python dialog_test.py <empty test folder> <scenario> [<dll>]
 
-Scenarios: file, folder, inside, cancel, twice. <dll> defaults to the installed
+Scenarios: file, folder, inside, cancel, ctrlc, close, twice. <dll> defaults to the installed
 build. The folder gets test files, screenshots and report-<scenario>.json, and
 must be outside AppData: the picker can't walk down through a hidden folder.
 The process ends itself after 25 seconds, so a stuck dialog can't stay behind.
@@ -20,7 +20,7 @@ import zlib
 from ctypes import wintypes
 
 INSTALLED = r"C:\Program Files\at-home\fzt-picker\current\fzt_picker_frontend.dll"
-WM_KEYDOWN, WM_CHAR = 0x0100, 0x0102
+WM_CLOSE, WM_KEYDOWN, WM_CHAR = 0x0010, 0x0100, 0x0102
 VK_RETURN, VK_ESCAPE, VK_RIGHT = 0x0D, 0x1B, 0x27
 PW_CLIENTONLY_RENDERFULL = 3
 MIN_DIALOG_WIDTH = 100  # the process also owns zero-size helper windows
@@ -179,10 +179,25 @@ def inside_steps(hwnd):
 
 
 def cancel_steps(hwnd):
-    for _ in range(8):
+    """Escape goes up a folder at a time and cancels from the drive roots, so
+    it takes one more press than the test folder is deep; a few spare presses
+    cover a query or a slow frame."""
+    for _ in range(len(pathlib.Path(folder).parts) + 4):
         if not dialogs():
             return
         key(hwnd, VK_ESCAPE)
+
+
+def ctrlc_steps(hwnd):
+    """Ctrl+C closes the picker from any folder."""
+    user32.PostMessageW(hwnd, WM_CHAR, 0x03, 0)
+    time.sleep(0.4)
+
+
+def close_steps(hwnd):
+    """The window's close button."""
+    user32.PostMessageW(hwnd, WM_CLOSE, 0, 0)
+    time.sleep(0.4)
 
 
 def twice():
@@ -225,7 +240,8 @@ try:
         report = twice()
     else:
         steps = {"file": (0, file_steps), "folder": (1, folder_steps),
-                 "inside": (1, inside_steps), "cancel": (0, cancel_steps)}[which]
+                 "inside": (1, inside_steps), "cancel": (0, cancel_steps),
+                 "ctrlc": (0, ctrlc_steps), "close": (0, close_steps)}[which]
         report = scenario(which, *steps)
 except Exception:
     report["error"] = traceback.format_exc()

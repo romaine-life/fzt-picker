@@ -1,0 +1,21 @@
+[package]
+name = "fzt-picker-frontend"
+version = "0.1.0"
+edition = "2024"
+description = "The terminal folder and file picker (the `explore` at-command): fzt over the drives, printing the picked path"
+publish = false
+
+[lib]
+name = "fzt_picker_frontend_cli"
+path = "src/lib.rs"
+
+[[bin]]
+name = "fzt-picker-frontend"
+path = "src/main.rs"
+
+[dependencies]
+fzt = { workspace = true }
+picker = { path = "../picker" }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_System_Console", "Win32_UI_WindowsAndMessaging"] }

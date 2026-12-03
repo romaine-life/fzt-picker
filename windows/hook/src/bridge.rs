@@ -8,9 +8,9 @@ use windows::Win32::System::LibraryLoader::{
     GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
 };
 
-/// Call the Go picker frontend DLL in-process.
-/// The DLL creates a Win32 window for modal state, spawns the frontend
-/// process via ConPTY, and runs a proper modal message loop.
+/// Call the picker frontend DLL (windows/frontend-dll) in-process.
+/// The DLL creates a Win32 window owned by the app, runs a headless fzt
+/// session in it, and runs a proper modal message loop.
 pub fn run_picker(
     filter: Option<&str>,
     folders_only: bool,

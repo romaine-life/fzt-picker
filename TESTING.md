@@ -2,31 +2,30 @@
 
 How to test everything this repo ships without touching Nelson's desktop. A test here
 never opens a window on his screen, and "it would open a window" is never a reason to
-leave something untested: it goes on a hidden desktop. A bump of fzt or fzt-terminal
-reaches everything Go here, so it gets all three checks below, not only the part the PR
+leave something untested: it goes on a hidden desktop. A bump of fzt
+reaches every program here, so it gets all three checks below, not only the part the PR
 is about.
 
 | What changed | Run |
 | --- | --- |
-| `cmd/fzt-files` | [fzt-files](#fzt-files), then its real terminal check |
-| `cmd/frontend-dll`, or a library bump | [The file dialog](#the-file-dialog) |
+| `files` | [fzt-files](#fzt-files), then its real terminal check |
+| `windows/frontend-dll`, or a library bump | [The file dialog](#the-file-dialog) |
 | `windows/` | [The hook](#the-hook), after `cargo build -j 4 --release` and `cargo test -j 4 --workspace` (the injector's test builds the release shim itself) |
-| `cmd/fzt-picker-frontend`, `picker`, or a library bump | [The terminal picker](#the-terminal-picker) |
+| `frontend`, `picker`, or a library bump | [The terminal picker](#the-terminal-picker) |
 
 Never point a test at real files.
 
 ## fzt-files
 
 ```sh
-GOMAXPROCS=4 go vet ./cmd/fzt-files
-GOMAXPROCS=4 go test -p 4 ./picker ./cmd/fzt-files
-CGO_ENABLED=0 GOMAXPROCS=4 go build -p 4 -o dist/fzt-files.exe ./cmd/fzt-files
+cargo test -j 4 -p picker -p fzt-files
+cargo build -j 4 --release -p fzt-files
 ```
 
 | Test file | Covers |
 | --- | --- |
-| `cmd/fzt-files/ops_test.go` | Never replacing a file, bad names, drives, a folder into itself, copies and their times, stopping a copy, moving between drives, links, what reaches the log |
-| `cmd/fzt-files/flow_test.go` | The sentence in the title, the rename selection, Escape stepping back, a failure asking again, delete's confirmation, a direct command's exit and output, the release build's stamps in the info pane |
+| `files/src/tests.rs`, the operations | Never replacing a file, bad names, drives, a folder into itself, copies and their times, stopping a copy, moving between drives, links, what reaches the log |
+| `files/src/tests.rs`, the flow | The sentence in the title, the rename selection, Escape stepping back, a failure asking again, delete's confirmation, a direct command's exit and output, the release build's stamps in the info pane |
 
 `recycle` needs a real Recycle Bin, so it's checked by hand in the run below.
 
@@ -40,7 +39,7 @@ own, such as `/tmp/fp-qa` (Git Bash's temp folder).
 ```sh
 tmux-throwaway start ffqa -- -s q -x 90 -y 26
 MSYS_NO_PATHCONV=1 tmux -L ffqa set -g remain-on-exit on
-MSYS_NO_PATHCONV=1 tmux -L ffqa respawn-pane -k -t q -e 'FZT_FILES_DATA=<test folder>\data' -e ONE_COPY_SCOPE=qa '<worktree>\dist\fzt-files.exe --start-dir <test folder>'
+MSYS_NO_PATHCONV=1 tmux -L ffqa respawn-pane -k -t q -e 'FZT_FILES_DATA=<test folder>\data' -e ONE_COPY_SCOPE=qa '<worktree>\target\release\fzt-files.exe --start-dir <test folder>'
 MSYS_NO_PATHCONV=1 tmux -L ffqa capture-pane -p -t q
 MSYS_NO_PATHCONV=1 tmux -L ffqa send-keys -t q -l 'rename file'
 MSYS_NO_PATHCONV=1 tmux -L ffqa send-keys -t q Enter
@@ -85,7 +84,7 @@ and ends itself after 25 seconds if the dialog sticks.
 ```sh
 python=$(python -c "import sys;print(sys.executable)")
 mkdir /tmp/fp-qa
-for s in file folder inside cancel twice; do
+for s in file folder inside cancel ctrlc close twice; do
   python tools/hidden-desktop/hidden_launch.py "fp-dialog-$s-$$" "\"$python\" $(cygpath -w "$PWD/tools/hidden-desktop/dialog_test.py") $(cygpath -w /tmp/fp-qa) $s"
   cat /tmp/fp-qa/report-$s.json
 done
@@ -96,7 +95,9 @@ done
 | `file` | `picked` is `take-1.wav`'s full path, `finished` true |
 | `folder` | `picked` is `sub` |
 | `inside` | `picked` is `sub`, after going into it with Right and pressing Enter |
-| `cancel` | `picked` is null |
+| `cancel` | `picked` is null and `finished` true: Escape from the start folder up to the drive roots, then once more |
+| `ctrlc` | `picked` is null and `finished` true: Ctrl+C closes it from the start folder |
+| `close` | `picked` is null and `finished` true: the window's close button |
 | `twice` | `first` is the file and `second` is `sub`: the second dialog of a run on one thread |
 
 Read `file-typed.png` in the same folder: it shows the list, the match and the highlight.
@@ -166,9 +167,9 @@ changes nothing. After a release, every process should move to the new version a
 its windows next do anything.
 
 This tests the installed injector, hook and dialog DLL. To test a local hook, add the folder
-holding its `fzt-picker.exe` as a fifth argument. The dialog DLL has to be beside the hook,
-and only CI can build it (it needs the runner's gcc), so locally the hook can only prove that
-it looked in its own folder: `fzt-picker.log` names that folder.
+holding its `fzt-picker.exe` as a fifth argument. The dialog DLL has to be beside the hook
+under its installed name: copy `target\release\fzt_picker_window.dll` there as
+`fzt_picker_frontend.dll`.
 
 ## The terminal picker
 

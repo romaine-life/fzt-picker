@@ -3,8 +3,8 @@
 fzt's fuzzy finder as a file picker, in two forms, plus `fzt-files`, a file manager built from the same pieces:
 
 - **Windows dialog hook:** replaces the Windows file picker dialog (IFileOpenDialog). When any app opens File > Open, a fzt tree view appears instead of the standard dialog. Windows only.
-- **Standalone frontend:** a terminal picker in `cmd/fzt-picker-frontend/`, on Windows (the `explore` at-command) and macOS (the work Mac's `launch-claude` runs it in a tmux pane).
-- **`fzt-files`:** file management by chained command palettes, in `cmd/fzt-files/`. Windows only. See [fzt-files](#fzt-files).
+- **Standalone frontend:** a terminal picker in `frontend/`, on Windows (the `explore` at-command).
+- **`fzt-files`:** file management by chained command palettes, in `files/`. Windows only. See [fzt-files](#fzt-files).
 
 Forgejo is the source: <https://forgejo.romaine.life/romaine-life/fzt-picker>. GitHub's `romaine-life/fzt-picker` is its push mirror, so a branch pushed there is overwritten, and a machine that can't reach Forgejo can't land a change here.
 
@@ -12,8 +12,8 @@ Forgejo is the source: <https://forgejo.romaine.life/romaine-life/fzt-picker>. G
 
 The Windows dialog hook has two layers:
 
-- **COM hook (Rust, `windows/`)**: Hook DLL + injector. Intercepts `CoCreateInstance` for `IFileOpenDialog` via `retour` detours. Returns a COM proxy implementing `IFileOpenDialog`, `IFileDialog`, `IFileDialog2`, and `IFileDialogCustomize`. When `Show()` is called, loads the Go CGo DLL in-process and calls `PickFile()`.
-- **Frontend (Go, `cmd/frontend-dll/`)**: CGo DLL (`fzt_picker_frontend.dll`) loaded in-process by the hook DLL. Creates a visible Win32 window owned by the host app, runs a headless fzt session (`tui.NewTreeSession`), renders via GDI `ExtTextOutW`, and runs a proper modal message loop (`GetMessage`/`DispatchMessage`). Uses `DirProvider` for lazy directory loading.
+- **COM hook (Rust, `windows/`)**: Hook DLL + injector. Intercepts `CoCreateInstance` for `IFileOpenDialog` via `retour` detours. Returns a COM proxy implementing `IFileOpenDialog`, `IFileDialog`, `IFileDialog2`, and `IFileDialogCustomize`. When `Show()` is called, loads the frontend DLL in-process and calls `PickFile()`.
+- **Frontend (`windows/frontend-dll/`)**: a Rust cdylib, built as `fzt_picker_window.dll` and installed as `fzt_picker_frontend.dll` (at-app.json), loaded in-process by the hook DLL. Creates a visible Win32 window owned by the host app, runs a headless fzt session (`fzt::session::Session`), renders via GDI `ExtTextOutW`, and runs a proper modal message loop (`GetMessage`/`DispatchMessage`). Uses the picker's `DirProvider` for lazy directory loading. Its exports are the Go DLL's: `PickFile`, `FreeString`, `PickerVersion`.
 
 ### Why a visible Win32 window?
 
@@ -31,29 +31,29 @@ COM's `IModalWindow::Show()` must present a visible window owned by the host app
 1. App calls `CoCreateInstance(CLSID_FileOpenDialog)` → hook (loaded by the shim on an earlier window event) returns proxy
 2. App configures proxy (SetFileTypes, SetOptions, SetFolder, etc.)
 3. App calls `Show()` → proxy loads `fzt_picker_frontend.dll` via `LoadLibrary`, calls `PickFile(filter, foldersOnly, startDir, ownerHwnd)`
-4. Go DLL creates a visible Win32 window owned by the host app's HWND
-5. Go DLL disables the owner window (modal behavior)
-6. Headless fzt session with `DirProvider` loads drive roots and, when the app gave a start folder, enters it (`FocusedDir`)
+4. The DLL creates a visible Win32 window owned by the host app's HWND
+5. The DLL disables the owner window (modal behavior)
+6. Headless fzt session with `DirProvider` loads drive roots and, when the app gave a start folder, enters it (`focused_dir`)
 7. Session renders ANSI → parsed to styled character grid → GDI `ExtTextOutW` into an off-screen bitmap, copied to the window in one `BitBlt`
-8. `WM_KEYDOWN`/`WM_CHAR` events feed `session.HandleKeyResult()`, repainting on each change
+8. `WM_KEYDOWN`/`WM_CHAR` events feed `Session::handle_key`, repainting on each change
 9. `GetMessage`/`DispatchMessage` modal loop keeps the host app responsive
-10. On selection: re-enables owner, destroys window, returns the selected item's `Original` (its full path)
+10. On selection: re-enables owner, destroys window, returns the selected item's `original` (its full path)
 11. App calls `GetResult()` → proxy returns `IShellItem` for the selected path
 
 ### Style system
 
-Picker reads all colors from `tui/style.go` (`tui.PaletteRGB`, `tui.ColorToRGB()`) and font config from `tui.DefaultFontName`/`tui.DefaultFontSize`. GDI does no font fallback, so the font named there (`CaskaydiaMono NF`) must be one home-sync installs on every PC; a missing one draws every icon as an empty box. The GDI renderer maps tcell styles to GDI calls — this is the only picker-specific rendering code. Style changes in fzt-terminal apply to picker on rebuild.
+The picker reads all colors and its font from the Rust fzt's `style` module (`color_to_rgb`, `BASE_BG_RGB`, `TEXT_FG_RGB`, `DEFAULT_FONT_NAME`, `DEFAULT_FONT_SIZE`), which holds fzt-terminal's `tui/style.go` values. GDI does no font fallback, so the font named there (`CaskaydiaMono NF`) must be one home-sync installs on every PC; a missing one draws every icon as an empty box. The GDI renderer maps fzt styles to GDI calls; this is the only picker-specific rendering code.
 
 ### Scoped view
 
-The picker shows one folder at a time (fzt's `Config.ScopedView`): entering a folder replaces the list with its contents, and the prompt bar shows the folder's full path. Right, Space, Tab or a click goes into a folder (Enter too, in a file picker); Left, Backspace on an empty query, or Escape goes up. Search covers the current folder only. A start folder (`--start-dir`, or the app's `SetFolder`) is entered from the drive roots, so going up past it still works. Hidden folders stay hidden except the ones on the start path, so a start folder under `AppData` opens there and going up shows `AppData` alone. A start folder that can't be reached (deleted, or unreadable) opens at the last folder found, with `no folder <path>` in red in the title until the next key or click (fzt's `ExpandToPath`). The `:` command palette is off (`HidePalette`).
+The picker shows one folder at a time (fzt's `Config.ScopedView`): entering a folder replaces the list with its contents, and the prompt bar shows the folder's full path. Right, Space, Tab or a click goes into a folder (Enter too, in a file picker); Left, Backspace on an empty query, or Escape goes up. Search covers the current folder only. A start folder (`--start-dir`, or the app's `SetFolder`) is entered from the drive roots, so going up past it still works. Hidden folders stay hidden except the ones on the start path, so a start folder under `AppData` opens there and going up shows `AppData` alone. A start folder that can't be reached (deleted, or unreadable) opens at the last folder found, with `no folder <path>` in red in the title until the next key or click (fzt's `ExpandToPath`). The `:` command palette is off (`hide_palette`).
 
 ### Folder-only mode
 
-When an app sets `FOS_PICKFOLDERS` (e.g. Electron's `dialog.showOpenDialog({ properties: ['openDirectory'] })`), the COM proxy detects the flag in `SetOptions` and passes `foldersOnly=true` to the frontend. This triggers two behaviors:
+When an app sets `FOS_PICKFOLDERS` (e.g. Electron's `dialog.showOpenDialog({ properties: ['openDirectory'] })`), the COM proxy detects the flag in `SetOptions` and passes `foldersOnly=1` to the frontend. This triggers two behaviors:
 
-- **DirProvider filtering**: `picker.DirProvider` skips non-directory items in `LoadChildren`, so only folders appear in the tree.
-- **Folder selection**: with fzt's `Config.FoldersOnly` and the scoped view, Enter picks a folder instead of entering it: the highlighted one, else the top match of what you typed, else the folder you are in. Right, Space, Tab or a click goes in. The border title starts with the mode (`󰉋 Folder picker`, or `File picker` for files), followed by the caller's `--title`, so the different Enter is never a surprise.
+- **DirProvider filtering**: `picker::DirProvider` skips non-directory items in `load_children`, so only folders appear in the tree.
+- **Folder selection**: with fzt's `folders_only` and the scoped view, Enter picks a folder instead of entering it: the highlighted one, else the top match of what you typed, else the folder you are in. Right, Space, Tab or a click goes in. The border title starts with the mode (`󰉋 Folder picker`, or `File picker` for files), followed by the caller's `--title`, so the different Enter is never a surprise.
 
 Both the COM hook path and standalone binary use the same DirProvider and config, so behavior is identical. The standalone binary accepts `--folders-only` to enable this mode.
 
@@ -61,7 +61,7 @@ Both the COM hook path and standalone binary use the same DirProvider and config
 
 Pick a command from a list, then fzt asks for each thing it needs, so there are no keys to memorize. Choosing is always command first: a file found on its own has nothing to be returned to, so there is no file-first mode.
 
-Each `command` in `flow.go` is its blanks (a file, a folder, typed text, or a confirmation) and what it runs once they're filled. The chooser for each blank takes over the screen, and the title is the sentence so far: `move take.wav to ▌`. Escape takes the last word back, from any folder, and leaves the command after the first; a query is cleared first. `tui.RunLoop` keeps it on one screen, with `Live.Show` for each step and `Live.Ask` for the text box. A command's file and folder forms are separate rows because each uses the picker whose Enter does the obvious thing: in a file picker it opens a folder, in a folder picker it picks one.
+Each `Command` in `files/src/flow.rs` is its blanks (a file, a folder, typed text, or a confirmation) and what it runs once they're filled. The chooser for each blank takes over the screen, and the title is the sentence so far: `move take.wav to ▌`. Escape takes the last word back, from any folder, and leaves the command after the first; a query is cleared first. `fzt::terminal::run_loop` keeps it on one screen, with `Live::show` for each step and `Live::ask` for the text box. A command's file and folder forms are separate rows because each uses the picker whose Enter does the obvious thing: in a file picker it opens a folder, in a folder picker it picks one.
 
 | Command | Blanks |
 | --- | --- |
@@ -75,54 +75,44 @@ Each `command` in `flow.go` is its blanks (a file, a folder, typed text, or a co
 
 The command list is one copy, opened from the at menu's "manage files" (FP-17): `fzt-files` with no command (`--start-dir` included) takes one-copy's `fzt-files` lock before the terminal opens, and a second prints `fzt-files is already open` and exits 1, after waiting 5 s for a copy still ending. A direct command and `help` take no lock, so another app's key works while the list is open. `ONE_COPY_SCOPE` gives a test run a lock of its own.
 
-Files are never replaced: `moveFile` is `MoveFileEx` with no replace flag, and a copy is written to `<name>.fzt-files-part`, then named. Stopping or failing removes the part, and a move between drives removes its source only after the copy is complete. Escape stops a running copy. Delete uses the Recycle Bin (`SHFileOperationW`, which shows its own dialog in the one case it would otherwise destroy an item silently, too big for the bin). On a network or removable drive there is no bin, and the confirmation row says it can't be undone. A failure shows in the panel and asks the last blank again.
+Files are never replaced: `move_file` is `MoveFileEx` with no replace flag, and a copy is written to `<name>.fzt-files-part`, then named. Stopping or failing removes the part, and a move between drives removes its source only after the copy is complete. Escape stops a running copy. Delete uses the Recycle Bin (`SHFileOperationW`, which shows its own dialog in the one case it would otherwise destroy an item silently, too big for the bin). On a network or removable drive there is no bin, and the confirmation row says it can't be undone. A failure shows in the panel and asks the last blank again.
 
 Log: `%LOCALAPPDATA%\fzt-files\fzt-files.log`, through `search logs --app fzt-files`. It's copied to the NAS, so a line holds what happened and never a path or a name. `FZT_FILES_DATA` moves it for a test run. Testing: [TESTING.md](TESTING.md).
 
 ## Dependencies
 
-- **fzt / fzt-terminal**: Headless session, style constants, DirProvider for lazy directory loading.
-- **MinGW-w64 (GCC)**: Required for CGo DLL compilation (`go build -buildmode=c-shared`).
-- **Rust nightly**: Required by the `retour` crate's `static_detour!` macro.
+- **fzt** (the Rust crate, by git tag): headless session, terminal loop, renderer, styles, the folder provider and drive roots.
+- **logline**, **one-copy**: the log line and the one-copy lock, as Rust crates by git tag.
+- **Rust nightly**: required by the `retour` crate's `static_detour!` macro (`rust-toolchain.toml`).
 
 ### Shared vs rendering-specific code
 
-The CGo DLL and standalone binary share item loading, DirProvider setup, hidden file filtering, and session config via the `picker/` package:
+The DLL, the terminal picker and fzt-files share item loading, the provider, hidden file filtering and the session config through the `picker` crate:
 
-- **`picker/`** — shared: `DirProvider` (wraps `core.DirProvider` with hidden file filtering, which spares the start folder and the folders above it, and folder-only filtering; also sets `Item.Original = fullPath` on each item), `DriveRoots` (drive roots with `Original = "D:\"`, or `/` on macOS), `NewConfig` (shared tui.Config builder, which makes the `DirProvider` for the start folder), `HeaderItem`. Hidden-file rules are per OS: `hidden_windows.go` (hidden/system attributes), `hidden_darwin.go` (dot names and the `UF_HIDDEN` flag, as Finder hides them)
-- **`cmd/frontend-dll/`** — CGo DLL: Win32 window + GDI rendering + modal message loop (COM hook path)
-- **`cmd/fzt-picker-frontend/`** — standalone binary: `tui.Run()` via tcell (shell path, `explore` at-command). The only part that builds on macOS: the work Mac's `launch-claude` runs it in a tmux pane. `front_windows.go` brings the console window forward; `front_darwin.go` is a no-op.
+- **`picker/`**: shared: `DirProvider` (wraps fzt's with hidden file filtering, which spares the start folder and the folders above it, and folder-only filtering; also sets each row's `original` to its full path), `drive_roots` (drive roots with `original` `D:\`), `new_config` (the picker's fzt config, which makes the `DirProvider` for the start folder), `header_item`, `start_items`, and `stamp` (what the release suite stamped). Hidden-file rules are per OS in `hidden.rs`: hidden/system attributes on Windows, dot names and `UF_HIDDEN` on macOS.
+- **`windows/frontend-dll/`**: the DLL: Win32 window, GDI rendering, modal message loop (COM hook path).
+- **`frontend/`**: the terminal picker: `fzt::terminal::run` (shell path, `explore` at-command); a library with `run(args) -> i32` and a thin `main`.
+- **`files/`**: fzt-files, the same shape.
 
-Both paths produce identical fzt sessions. Only the rendering surface differs.
+Both picker paths produce identical fzt sessions. Only the rendering surface differs.
 
 ### Selection path output
 
-Both paths return the selected item's `Item.Original`, its full filesystem path: `picker.DirProvider.LoadChildren` sets it on every item and `picker.DriveRoots` on the drive roots (whose `Fields[0]` is the bare `D:`). The standalone path gets it from `FormatOutput` (no `AcceptNth`); the CGo path from `HandleKeyResult`'s item. fzt core stays filesystem-agnostic.
+Both paths return the selected item's `original`, its full filesystem path: `picker::DirProvider` sets it on every row and `drive_roots` on the roots (whose name is the bare `D:`). The terminal picker gets it from the pick's output (fzt's `format_output` returns `original`), the DLL from the key's result item.
 
 ## Building
 
-The Go module and the Cargo workspace are at the repo root, as pipeline-templates' suites expect; the Rust crates stay in `windows/`. From the root, at most 4 cores on nelsonpc:
+The Cargo workspace is at the repo root, as pipeline-templates' suites expect. From the root, at most 4 cores on nelsonpc:
 
 ```sh
-# Rust (COM hook + injector); rust-toolchain.toml selects the nightly
-cargo build -j 4
-
-# Go (CGo DLL) — requires GCC on PATH or CC env var
-CGO_ENABLED=1 go build -p 4 -buildmode=c-shared -o fzt_picker_frontend.dll ./cmd/frontend-dll
-
-# Go (standalone frontend for 'explore' at-command)
-go build -p 4 -o fzt-picker-frontend.exe ./cmd/fzt-picker-frontend
-
-# Go (fzt-files)
-go build -p 4 -o fzt-files.exe ./cmd/fzt-files
-
-# Go (standalone frontend for the work Mac)
-GOOS=darwin GOARCH=arm64 CGO_ENABLED=0 go build -p 4 -o fzt-picker-frontend-darwin-arm64 ./cmd/fzt-picker-frontend
+# Everything: hook, shim, injector, test-trigger, the frontend DLL, fzt-picker-frontend, fzt-files
+cargo build -j 4 --release
+cargo test -j 4 --workspace
 ```
 
-CI is pipeline-templates' `go`, `rust` and `release` suites, with fzt-picker's settings in its `fleet.json` entry; `pull-request check` runs their checks before a push. A pull request runs the checks whose files changed, on upstairspc's Windows runner: gofmt, `go vet` and `go test` (with the WinLibs gcc cgo needs), rustfmt, clippy (`-D warnings`) and `cargo test`, and the release build. A merge to main builds and releases: the next `v0.1.N`, the Rust binaries and the frontend DLL built on Windows (which fails if the DLL imports a MinGW runtime DLL), the Go programs and the Mac frontend cross-compiled on Linux, every Windows binary signed, then home-sync on every PC. A take-up of fzt or fzt-terminal comes from the Go suite once strip-owner delivers either.
+CI is pipeline-templates' `rust` and `release` suites, with fzt-picker's settings in its `fleet.json` entry; `pull-request check` runs their checks before a push. A pull request runs rustfmt, clippy (`-D warnings`) and `cargo test` on upstairspc's Windows runner, and the release build. A merge to main builds and releases the next `v0.1.N`: each binary and DLL as `<name>-windows-amd64`, signed, which at-app.json maps to its installed name, then home-sync on every PC.
 
-The Mac frontend also builds on GitHub from the push mirror (`.github/workflows/macos.yaml`), which nothing on Forgejo waits for: every push vets it and runs `go test ./picker` on a real Mac (`hidden_darwin_test.go` runs only there), and the release tag, which the mirror carries once the Forgejo release publishes, gets a GitHub release holding `fzt-picker-frontend-darwin-arm64` for the work Mac, which can't reach Forgejo.
+`.github/workflows/macos.yaml` still builds the Go picker for the work Mac on the GitHub push mirror. With the Go gone it fails there; nothing on Forgejo waits for it. It stays as it is until Nelson says whether the work Mac still needs fzt-picker builds.
 
 Testing, including the file dialog on a hidden desktop so nothing reaches the screen: [TESTING.md](TESTING.md).
 
@@ -147,6 +137,10 @@ The shim and hook DLLs load into every GUI process and the frontend DLL into eve
 The injector, shim and hook DLL log to `%LOCALAPPDATA%\fzt-picker\fzt-picker.log` (`windows/handoff`'s `log`), the estate's one log line written by logline (AHT-204): time with zone, the host process's `pid=`, level, a fixed message and `key=value` fields. The hook's and injector's values go through logline's `redact`; the shim's (`log::unmasked`) hold only the hook path the injector published and Windows' error text, and skip it, since its patterns would add 1.3 MB to the shim every GUI process loads. logline opens and closes the file for each line, so lines from many hooked processes never split, and moves it to `.old` past 1 MiB. log-ship sends it to the pile (`search logs --app fzt-picker`). `FZT_PICKER_LOG` names another file. Until 2026-11 it was `%TEMP%\picker.log`, `[pid] picker: ...` lines with no time; a process that still holds an older shim or hook keeps writing there until it exits.
 
 ## Changelog
+
+### 2026-12-03: Rust
+
+- The file dialog's DLL, `fzt-picker-frontend`, `fzt-files` and the shared `picker` package are Rust, on the Rust fzt; no Go is left. Same exports, flags, output, exit codes, files and log lines. Compared side by side with the Go builds before the Go was removed: 160 picker sessions over real folders (3,360 frames, cursors, picks and cancels), 61 file operations and argument cases, 21 command lines, all identical. Then the release builds, nothing on screen: the dialog DLL on hidden desktops (picks, three ways to cancel, screenshots byte-identical), the hook and a release swap, and both terminal programs on throwaway tmux servers, each command, a Recycle Bin delete, open, one copy. That run found the Rust fzt drawing on standard output, which a caller capturing the pick broke; fzt now opens the console as tcell does (FZT-84). The DLL is built as `fzt_picker_window.dll` and installed under its old name. OpenProject ATT-71 (ATT-52).
 
 ### 2026-11-28: One copy
 
