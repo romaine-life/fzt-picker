@@ -1,10 +1,10 @@
 [workspace]
 resolver = "2"
 members = [
+    "answer",
     "picker",
     "frontend",
     "files",
-    "windows/frontend-dll",
     "windows/handoff",
     "windows/hook",
     "windows/injector",

@@ -6,8 +6,8 @@ Lays out two version folders, v1 and v2, with a `current` junction to v1, as
 home-sync installs them. It starts the injector through `current`, then an app
 (test-trigger --repeat) that opens a dialog every five seconds and lives like a
 program in between. After the first dialog it swaps `current` to v2 and restarts
-the injector, as a release does. With no dialog DLL beside the hook, each dialog
-fails at once, and the picker's log names the folder that copy of the hook looked in,
+the injector, as a release does. With no fzt-picker-frontend.exe beside the hook, each
+dialog fails at once, and the picker's log names the folder that copy of the hook looked in,
 so the report shows which release answered each dialog. After the swap it should
 be v2. With `overlap`, the new injector starts before the old one stops, so the
 app's shim never unloads and moves the detour to v2 in place. Each injector takes a

@@ -264,15 +264,7 @@ version = "0.1.0"
 dependencies = [
  "fzt",
  "picker",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "fzt-picker-frontend-dll"
-version = "0.1.0"
-dependencies = [
- "fzt",
- "picker",
+ "picker-answer",
  "windows-sys 0.61.2",
 ]
 
@@ -290,7 +282,9 @@ version = "0.1.0"
 dependencies = [
  "fzt-picker-handoff",
  "once_cell",
+ "picker-answer",
  "retour",
+ "serde_json",
  "windows",
  "windows-core",
  "windows-implement",
@@ -657,6 +651,10 @@ dependencies = [
  "tempfile",
  "windows-sys 0.61.2",
 ]
+
+[[package]]
+name = "picker-answer"
+version = "0.1.0"
 
 [[package]]
 name = "picker-test-trigger"

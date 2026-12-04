@@ -1,0 +1,6 @@
+[package]
+name = "picker-answer"
+version = "0.1.0"
+edition = "2024"
+description = "The line the file dialog's picker pane sends the app that opened it: what was picked, or that it was cancelled"
+publish = false

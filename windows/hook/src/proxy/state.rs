@@ -45,17 +45,4 @@ impl DialogState {
         }
         std::env::var("USERPROFILE").unwrap_or_else(|_| "C:\\".to_string())
     }
-
-    /// Get the active file type filter pattern (e.g. "*.txt;*.md"), if any.
-    pub fn active_filter(&self) -> Option<&str> {
-        if self.file_types.is_empty() {
-            return None;
-        }
-        let idx = if self.file_type_index > 0 {
-            (self.file_type_index - 1) as usize // 1-based index
-        } else {
-            0
-        };
-        self.file_types.get(idx).map(|(_, pattern)| pattern.as_str())
-    }
 }

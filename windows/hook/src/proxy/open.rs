@@ -51,33 +51,33 @@ impl FileOpenDialogProxy {
 
 impl IModalWindow_Impl for FileOpenDialogProxy_Impl {
     fn Show(&self, hwndowner: HWND) -> Result<()> {
-        let filter;
-        let pick_folders;
-        let start_dir;
-
+        let request;
         {
             let mut state = self.state.lock().unwrap();
             state.owner_hwnd = hwndowner;
-            filter = state.active_filter().map(String::from);
-            pick_folders = state.options & FOS_PICKFOLDERS != 0;
-            start_dir = state.start_directory();
+            request = crate::pane::Request {
+                folders_only: state.options & FOS_PICKFOLDERS != 0,
+                start_dir: state.start_directory(),
+                title: state.title.clone(),
+            };
         }
 
-        crate::log::info(
-            "Show",
-            &[("dir", &start_dir), ("filter", &filter.as_deref().unwrap_or("")), ("folders", &pick_folders)],
-        );
+        crate::log::info("Show", &[("dir", &request.start_dir), ("folders", &request.folders_only)]);
 
-        match crate::bridge::run_picker(filter.as_deref(), pick_folders, &start_dir, hwndowner) {
-            Ok(paths) if !paths.is_empty() => {
+        match crate::pane::run_picker(&request, hwndowner) {
+            Ok(Some(path)) => {
+                crate::log::info("picked", &[("path", &path)]);
                 let mut state = self.state.lock().unwrap();
-                state.result_path = Some(paths[0].clone());
-                state.result_paths = paths;
+                state.result_path = Some(path.clone());
+                state.result_paths = vec![path];
                 Ok(())
             }
-            Ok(_) => Err(Error::from(HRESULT::from_win32(ERROR_CANCELLED.0))),
+            Ok(None) => {
+                crate::log::info("cancelled", &[]);
+                Err(Error::from(HRESULT::from_win32(ERROR_CANCELLED.0)))
+            }
             Err(e) => {
-                crate::log::error("frontend failed", &[("error", &e)]);
+                crate::log::error("picker failed", &[("error", &e)]);
                 Err(Error::from(HRESULT::from_win32(ERROR_CANCELLED.0)))
             }
         }

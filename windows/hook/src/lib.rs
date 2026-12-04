@@ -1,6 +1,9 @@
-mod bridge;
+mod folder;
 mod hook;
+mod pane;
 mod proxy;
+
+pub(crate) use folder::own_folder;
 
 use std::ffi::c_void;
 use windows::Win32::Foundation::{BOOL, HINSTANCE, TRUE};

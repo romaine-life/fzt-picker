@@ -84,7 +84,6 @@ fn config_names_the_mode_and_purpose() {
     assert_eq!(cfg.title, "\u{F024B} Folder picker \u{b7} Launch Claude in");
     assert!(cfg.scoped_view && cfg.folders_only && cfg.hide_palette && cfg.border);
     assert_eq!((cfg.header_lines, cfg.nth.clone(), cfg.depth_penalty), (1, vec![1], 5));
-    assert_eq!((default_title(true), default_title(false)), ("Pick a folder", "Pick a file"));
 }
 
 /// dir\hid\inner and dir\other, with hid and other hidden.

@@ -23,11 +23,6 @@ pub struct Options {
     pub title: String,
 }
 
-/// "Pick a file" or "Pick a folder", the file dialog's caption.
-pub fn default_title(folders_only: bool) -> &'static str {
-    if folders_only { "Pick a folder" } else { "Pick a file" }
-}
-
 /// What the picker returns, with its icon, so a folder picker (where Enter
 /// picks a folder) never looks like a file picker.
 pub fn mode_title(folders_only: bool) -> &'static str {

@@ -2,7 +2,7 @@
 
 fzt's fuzzy finder as a file picker, in two forms, plus `fzt-files`, a file manager built from the same pieces:
 
-- **Windows dialog hook:** replaces the Windows file picker dialog (IFileOpenDialog). When any app opens File > Open, a fzt tree view appears instead of the standard dialog. Windows only.
+- **Windows dialog hook:** replaces the Windows file picker dialog (IFileOpenDialog). When any app opens File > Open, the picker opens as a window in at-terminal's `system` session, and at-terminal comes to the front on it; there is no floating window (FP-20). Windows only.
 - **Standalone frontend:** a terminal picker in `frontend/`, on Windows (the `explore` at-command).
 - **`fzt-files`:** file management by chained command palettes, in `files/`. Windows only. See [fzt-files](#fzt-files).
 
@@ -10,39 +10,37 @@ Forgejo is the source: <https://forgejo.romaine.life/romaine-life/fzt-picker>. G
 
 ## Architecture
 
-The Windows dialog hook has two layers:
+The Windows dialog hook is the COM hook (Rust, `windows/`): hook DLL, shim and injector. It intercepts `CoCreateInstance` for `IFileOpenDialog` via `retour` detours and returns a COM proxy implementing `IFileOpenDialog`, `IFileDialog`, `IFileDialog2`, and `IFileDialogCustomize`. Its `Show()` (`windows/hook/src/pane.rs`) runs the terminal picker, `fzt-picker-frontend`, as a window in at-terminal's `system` session.
 
-- **COM hook (Rust, `windows/`)**: Hook DLL + injector. Intercepts `CoCreateInstance` for `IFileOpenDialog` via `retour` detours. Returns a COM proxy implementing `IFileOpenDialog`, `IFileDialog`, `IFileDialog2`, and `IFileDialogCustomize`. When `Show()` is called, loads the frontend DLL in-process and calls `PickFile()`.
-- **Frontend (`windows/frontend-dll/`)**: a Rust cdylib, built as `fzt_picker_window.dll` and installed as `fzt_picker_frontend.dll` (at-app.json), loaded in-process by the hook DLL. Creates a visible Win32 window owned by the host app, runs a headless fzt session (`fzt::session::Session`), renders via GDI `ExtTextOutW`, and runs a proper modal message loop (`GetMessage`/`DispatchMessage`). Uses the picker's `DirProvider` for lazy directory loading. Its exports are the Go DLL's: `PickFile`, `FreeString`, `PickerVersion`.
+### The picker as a window in `system`
 
-### Why a visible Win32 window?
+`IModalWindow::Show()` is synchronous: it runs on the app's thread and returns once the user has picked. While it runs, the hook disables the app's window and pumps its messages (`MsgWaitForMultipleObjectsEx`), as a modal dialog does, so Windows never marks the app not responding. Then:
 
-COM's `IModalWindow::Show()` must present a visible window owned by the host app and run a proper modal message loop. Without this, the DWM marks the host app "not responding." This matches how Explorer's file dialog works — it creates a Win32 dialog window in-process, disables the parent, and runs a modal loop that services both the dialog and the host app's messages. Previous approaches (subprocess, AllocConsole, ConPTY, hidden windows) all failed because they didn't provide a visible owned window.
+1. It makes a named pipe, `fzt-picker-dialog-<app pid>-<n>`: one instance, this PC's processes only (`picker-answer`, `answer/`).
+2. It runs `system-session ; new-window -d -t system: -n "pick: <app>" -o remain-on-exit=off -P ...` with `fzt-picker-frontend --result-pipe <pipe> --owner-pid <app pid> [--folders-only] --title <app> · <dialog title> --start-dir <folder>`. `system-session` is at-tmux's own alias that makes `system` when it is missing. The picker comes from beside the hook DLL, so the hook and the picker are always one release.
+3. It finds at-terminal's client, the one whose tmux process at-terminal started, remembers the window it shows, switches it to the picker's window and brings at-terminal to the front. The app has the foreground (its File > Open was just used), so Windows lets it hand it on. With no at-terminal open, the server starts one (`start-program at-terminal.exe -e tmux -L at attach -t <window>`).
+4. The picker connects to the pipe, and when it ends writes one line: `pick\t<path>` or `cancel`. It then reads until the hook closes the pipe.
+5. The hook switches at-terminal back to the window it showed, unless it has been moved elsewhere since, then closes the pipe: the picker ends and its window closes. The app's window is enabled and brought back to the front; Windows' foreground lock refuses that at first (at-terminal has it), so a mouse move of zero makes the app the last to send input and it asks again (HOMECFG-58).
+
+Escape (from the drive roots) cancels, as does closing the window, which the hook reads as a pipe closed with no line. If the app ends, the picker sees its process end (`--owner-pid`) and exits, closing the window. Two dialogs open at once get two windows. A failure (no tmux, `new-window` refused) is logged and the dialog returns cancelled.
+
+fzt-picker is outside ordos: its DLLs load into other apps (ordos `docs/join/design/ordos.md` §3.1). So it reaches the sessions the way a person does, by running the sessions' command: today at-tmux's `tmux -L at`, found through at-update's record (`%LOCALAPPDATA%\at-update\registered\tmux.json`), and `ordos` once the world replaces at-tmux. `FZT_PICKER_TMUX_SOCKET`, `FZT_PICKER_TMUX` and `FZT_PICKER_TERMINAL` point a test at a throwaway server and stand-ins.
 
 ### COM hook components
 
 - **shim DLL** (`fzt_picker_shim.dll`): the DLL `SetWindowsHookEx` registers, always through the `current` junction. Windows keeps a small fixed table of hook DLL paths for the sign-in, and on nelsonpc an earlier release's entry stayed after the apps holding it had exited, until the sign-in ended; a path per release filled it, and Windows refused every new release with "The specified module could not be found" (RLFP-1). One path for every release takes one entry. Its `HookProc` reads which hook DLL the injector last published (`windows/handoff`, a named mapping per shim path) and loads that one by its version folder, so a running app moves to a new release on its next window event (FP-6). Windows calls `HookProc` at its offset in whichever shim build a process holds, so `shim/build.rs` puts it first in the code section and the injector refuses a shim where it isn't.
 - **hook DLL** (`fzt_picker_hook.dll`): loaded by the shim. Hooks `CoCreateInstance` in `combase.dll` to intercept `CLSID_FileOpenDialog` and returns a COM proxy. One process can hold several releases' copies; only the copy holding the process's `Local\fzt-picker-detour-<pid>` mutex patches. The shim detaches the old copy when a newer release publishes, and attaches its own on each event, so it takes over from a pre-shim copy once that unloads. Copies that each patched on top of the last crashed the host when one unloaded (FZT-61).
 - **injector** (`fzt-picker.exe`): Windows GUI app (no console) that publishes its release's hook DLL, installs the global CBT hook with the shim and maintains a message loop. Shows a system tray icon ("fzt picker") with right-click Exit. Stopping it unloads the shims, which detach the hook, so dialogs go back to the system's. A failure to start goes to `fzt-picker.log`. One runs per sign-in: before publishing anything it takes one-copy's `fzt-picker` lock, and a second copy logs `injector already running, so this one exits` and exits 0 (FP-17). A second answers at once while the first runs, the claim waits up to 5 s only for an injector still ending, and a lock it can't check is logged and the injector runs anyway.
-- **test-trigger** (`test-trigger.exe`): Standalone binary that calls `CoCreateInstance(CLSID_FileOpenDialog)` and `Show()` to test the hook without needing a real app. `--folders` flag sets `FOS_PICKFOLDERS` to test folder-pick mode.
+- **test-trigger** (`test-trigger.exe`): a stand-in app that calls `CoCreateInstance(CLSID_FileOpenDialog)` and `Show()`. `--folders` sets `FOS_PICKFOLDERS`, `--start-dir` the start folder, `--hook <dll>` loads a hook into itself with no injector, and `--owner` gives the dialog a window of its own and says which process had the foreground before and after ([TESTING.md](TESTING.md)).
 
 ### Data flow
 
 1. App calls `CoCreateInstance(CLSID_FileOpenDialog)` → hook (loaded by the shim on an earlier window event) returns proxy
-2. App configures proxy (SetFileTypes, SetOptions, SetFolder, etc.)
-3. App calls `Show()` → proxy loads `fzt_picker_frontend.dll` via `LoadLibrary`, calls `PickFile(filter, foldersOnly, startDir, ownerHwnd)`
-4. The DLL creates a visible Win32 window owned by the host app's HWND
-5. The DLL disables the owner window (modal behavior)
-6. Headless fzt session with `DirProvider` loads drive roots and, when the app gave a start folder, enters it (`focused_dir`)
-7. Session renders ANSI → parsed to styled character grid → GDI `ExtTextOutW` into an off-screen bitmap, copied to the window in one `BitBlt`
-8. `WM_KEYDOWN`/`WM_CHAR` events feed `Session::handle_key`, repainting on each change
-9. `GetMessage`/`DispatchMessage` modal loop keeps the host app responsive
-10. On selection: re-enables owner, destroys window, returns the selected item's `original` (its full path)
-11. App calls `GetResult()` → proxy returns `IShellItem` for the selected path
-
-### Style system
-
-The picker reads all colors and its font from the Rust fzt's `style` module (`color_to_rgb`, `BASE_BG_RGB`, `TEXT_FG_RGB`, `DEFAULT_FONT_NAME`, `DEFAULT_FONT_SIZE`), which holds fzt-terminal's `tui/style.go` values. GDI does no font fallback, so the font named there (`CaskaydiaMono NF`) must be one home-sync installs on every PC; a missing one draws every icon as an empty box. The GDI renderer maps fzt styles to GDI calls; this is the only picker-specific rendering code.
+2. App configures proxy (SetFileTypes, SetOptions, SetFolder, SetTitle, etc.)
+3. App calls `Show()` → the hook opens the picker's window in `system` and shows it in at-terminal (above)
+4. The picker starts at the drive roots and, when the app gave a start folder, enters it (`focused_dir`)
+5. On a pick it sends the item's `original` (its full path) on the pipe; the hook returns it
+6. App calls `GetResult()` → proxy returns `IShellItem` for the selected path
 
 ### Scoped view
 
@@ -50,12 +48,12 @@ The picker shows one folder at a time (fzt's `Config.ScopedView`): entering a fo
 
 ### Folder-only mode
 
-When an app sets `FOS_PICKFOLDERS` (e.g. Electron's `dialog.showOpenDialog({ properties: ['openDirectory'] })`), the COM proxy detects the flag in `SetOptions` and passes `foldersOnly=1` to the frontend. This triggers two behaviors:
+When an app sets `FOS_PICKFOLDERS` (e.g. Electron's `dialog.showOpenDialog({ properties: ['openDirectory'] })`), the COM proxy detects the flag in `SetOptions` and runs the picker with `--folders-only`. This triggers two behaviors:
 
 - **DirProvider filtering**: `picker::DirProvider` skips non-directory items in `load_children`, so only folders appear in the tree.
 - **Folder selection**: with fzt's `folders_only` and the scoped view, Enter picks a folder instead of entering it: the highlighted one, else the top match of what you typed, else the folder you are in. Right, Space, Tab or a click goes in. The border title starts with the mode (`󰉋 Folder picker`, or `File picker` for files), followed by the caller's `--title`, so the different Enter is never a surprise.
 
-Both the COM hook path and standalone binary use the same DirProvider and config, so behavior is identical. The standalone binary accepts `--folders-only` to enable this mode.
+The file dialog and the `explore` at-command run the same program, so behavior is identical.
 
 ## fzt-files
 
@@ -87,18 +85,16 @@ Log: `%LOCALAPPDATA%\fzt-files\fzt-files.log`, through `search logs --app fzt-fi
 
 ### Shared vs rendering-specific code
 
-The DLL, the terminal picker and fzt-files share item loading, the provider, hidden file filtering and the session config through the `picker` crate:
+The terminal picker and fzt-files share item loading, the provider, hidden file filtering and the session config through the `picker` crate:
 
 - **`picker/`**: shared: `DirProvider` (wraps fzt's with hidden file filtering, which spares the start folder and the folders above it, and folder-only filtering; also sets each row's `original` to its full path), `drive_roots` (drive roots with `original` `D:\`), `new_config` (the picker's fzt config, which makes the `DirProvider` for the start folder), `header_item`, `start_items`, and `stamp` (what the release suite stamped). Hidden-file rules are per OS in `hidden.rs`: hidden/system attributes on Windows, dot names and `UF_HIDDEN` on macOS.
-- **`windows/frontend-dll/`**: the DLL: Win32 window, GDI rendering, modal message loop (COM hook path).
-- **`frontend/`**: the terminal picker: `fzt::terminal::run` (shell path, `explore` at-command); a library with `run(args) -> i32` and a thin `main`.
+- **`frontend/`**: the terminal picker: `fzt::terminal::run`, for the `explore` at-command and, with `--result-pipe`, the file dialog; a library with `run(args) -> i32` and a thin `main`.
+- **`answer/`**: `picker-answer`, the line the picker sends the hook and the pipe's name, shared by both ends.
 - **`files/`**: fzt-files, the same shape.
-
-Both picker paths produce identical fzt sessions. Only the rendering surface differs.
 
 ### Selection path output
 
-Both paths return the selected item's `original`, its full filesystem path: `picker::DirProvider` sets it on every row and `drive_roots` on the roots (whose name is the bare `D:`). The terminal picker gets it from the pick's output (fzt's `format_output` returns `original`), the DLL from the key's result item.
+The picker returns the selected item's `original`, its full filesystem path: `picker::DirProvider` sets it on every row and `drive_roots` on the roots (whose name is the bare `D:`). It gets it from the pick's output (fzt's `format_output` returns `original`) and prints it, or sends it on the dialog's pipe.
 
 ## Building
 
@@ -118,7 +114,7 @@ Testing, including the file dialog on a hidden desktop so nothing reaches the sc
 
 ## Running
 
-After a release, CI starts home-sync on every PC. It verifies all six signed Windows binaries, switches C:\Program Files\at-home\fzt-picker\current, and reconciles the tray injector and sign-in shortcut. Every merge that changes what the release builds is released; the manual publish.ps1 was retired by HOMECFG-110.
+After a release, CI starts home-sync on every PC. It verifies all five signed Windows binaries, switches C:\Program Files\at-home\fzt-picker\current, and reconciles the tray injector and sign-in shortcut. Every merge that changes what the release builds is released; the manual publish.ps1 was retired by HOMECFG-110.
 
 ```sh
 # Standalone folder picker (used by the 'explore' at-command)
@@ -130,13 +126,17 @@ fzt-files
 
 ## Development workflow
 
-The shim and hook DLLs load into every GUI process and the frontend DLL into every process that opened a dialog, so neither can be replaced while those run. Each published version is its own folder, so nothing is replaced: CI publishes the release and home-sync restarts the injector on the new version. A running process loads the new hook on its next window event and keeps the shim it holds, which is why the shim's contract with the handoff only grows by new names.
+The shim and hook DLLs load into every GUI process, so neither can be replaced while those run. Each published version is its own folder, so nothing is replaced: CI publishes the release and home-sync restarts the injector on the new version. A running process loads the new hook on its next window event and keeps the shim it holds, which is why the shim's contract with the handoff only grows by new names.
 
 ## Logging
 
 The injector, shim and hook DLL log to `%LOCALAPPDATA%\fzt-picker\fzt-picker.log` (`windows/handoff`'s `log`), the estate's one log line written by logline (AHT-204): time with zone, the host process's `pid=`, level, a fixed message and `key=value` fields. The hook's and injector's values go through logline's `redact`; the shim's (`log::unmasked`) hold only the hook path the injector published and Windows' error text, and skip it, since its patterns would add 1.3 MB to the shim every GUI process loads. logline opens and closes the file for each line, so lines from many hooked processes never split, and moves it to `.old` past 1 MiB. log-ship sends it to the pile (`search logs --app fzt-picker`). `FZT_PICKER_LOG` names another file. Until 2026-11 it was `%TEMP%\picker.log`, `[pid] picker: ...` lines with no time; a process that still holds an older shim or hook keeps writing there until it exits.
 
 ## Changelog
+
+### 2026-12-03: The file dialog is a window in at-terminal
+
+- File > Open in any app opens the picker as a window in at-terminal's `system` session, named `pick: <app>`, and brings at-terminal to the front on it; after the pick, at-terminal goes back to what it showed and the app comes back to the front. The floating window the hook drew into the app with GDI is gone, with its DLL (`fzt_picker_window.dll`, installed as `fzt_picker_frontend.dll`), its copy of the font and colours, and the hook's `LoadLibrary` bridge. The hook runs `fzt-picker-frontend`, the program the `explore` at-command runs, which answers on a pipe (`--result-pipe`) and ends with the app (`--owner-pid`). Tested on a throwaway server on a hidden desktop: a file, a folder, Escape, the window closed, the app ending, two dialogs in a row; and with an offscreen at-terminal attached, its view moving to the picker and back for a pick and a cancel. Then on treadmill's own desktop, against its live `at` server and at-terminal: at-terminal took the front on the picker's window, went back to the window it showed, and the app had the front again, for a pick and a cancel. OpenProject FP-20.
 
 ### 2026-12-03: Shared path rules, no Mac build
 
@@ -222,8 +222,7 @@ The injector, shim and hook DLL log to `%LOCALAPPDATA%\fzt-picker\fzt-picker.log
 
 ### Known limitations
 
-- **Icon sizing** — Nerd Font icons appear smaller than in Windows Terminal. GDI renders at cell height; WT/CSS scale them differently.
 - **IFileSaveDialog**: Detected but passes through to standard dialog
-- **No fallback**: If frontend DLL fails to load, the dialog fails with ERROR_CANCELLED
+- **No fallback**: If the picker can't be opened (no tmux, `new-window` refused), the dialog returns cancelled and `fzt-picker.log` says why
 - **Multi-select**: Only returns the first selected item
 - **fzt-files**: One file at a time, no previews, and copying a folder that holds a link is refused
