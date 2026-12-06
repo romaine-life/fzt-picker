@@ -106,7 +106,7 @@ cargo build -j 4 --release
 cargo test -j 4 --workspace
 ```
 
-CI is pipeline-templates' `rust` and `release` suites, with fzt-picker's settings in its `fleet.json` entry; `pull-request check` runs their checks before a push. A pull request runs rustfmt, clippy (`-D warnings`) and `cargo test` on upstairspc's Windows runner, and the release build. A merge to main builds and releases the next `v0.1.N`: each binary and DLL as `<name>-windows-amd64`, signed, which at-app.json maps to its installed name, then home-sync on every PC.
+CI is pipeline-templates' `rust` and `release` suites, with fzt-picker's settings in its `fleet.json` entry; `pull-request check` runs their checks before a push. A pull request runs rustfmt, clippy (`-D warnings`) and `cargo test` on upstairspc's Windows runner, and the release build. A merge to main builds and releases the next `v0.1.N`: each binary and DLL as `<name>-windows-amd64`, signed, which at-app.toml maps to its installed name, then home-sync on every PC.
 
 Nothing builds fzt-picker for a Mac: the GitHub mirror's `macos.yaml`, which built the Go picker for the work Mac, was removed with the Go. fzt-picker on a Mac is wanted someday and is FP-19.
 

@@ -1,0 +1,25 @@
+schema = 1
+product = "platform"
+
+[apps.fzt-picker]
+entry = "fzt-picker.exe"
+
+[apps.fzt-picker.assets]
+"fzt-picker-windows-amd64.exe" = "fzt-picker.exe"
+"fzt-picker-frontend-windows-amd64.exe" = "fzt-picker-frontend.exe"
+"fzt-files-windows-amd64.exe" = "fzt-files.exe"
+"fzt_picker_hook-windows-amd64.dll" = "fzt_picker_hook.dll"
+"fzt_picker_shim-windows-amd64.dll" = "fzt_picker_shim.dll"
+
+[apps.fzt-picker.registers]
+logs = ['%LOCALAPPDATA%\fzt-picker\fzt-picker.log', { app = "fzt-files", path = '%LOCALAPPDATA%\fzt-files\fzt-files.log' }]
+
+[[apps.fzt-picker.registers.tasks]]
+name = "fzt-picker"
+program = "fzt-picker.exe"
+triggers = ["logon"]
+runLevel = "limited"
+logon = "interactive"
+
+[apps.fzt-picker.handoff]
+task = "fzt-picker"
