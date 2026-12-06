@@ -254,8 +254,6 @@ dependencies = [
  "logline",
  "one-copy 0.1.0 (git+https://forgejo.romaine.life/ordos/one-copy?tag=v0.1.2)",
  "picker",
- "serde",
- "serde_json",
  "tempfile",
  "windows-sys 0.61.2",
 ]
@@ -631,8 +629,6 @@ dependencies = [
  "fzt",
  "gopath",
  "libc",
- "serde",
- "serde_json",
  "tempfile",
  "windows-sys 0.61.2",
 ]
