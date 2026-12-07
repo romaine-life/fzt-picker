@@ -17,10 +17,10 @@ path = "src/main.rs"
 fzt = { workspace = true }
 gopath = { workspace = true }
 # Go's os.Lstat, its errors worded as Go's.
-goos = { git = "https://forgejo.romaine.life/ix/goos", tag = "v0.1.8" }
+goos = { git = "https://forgejo.romaine.life/ix/goos", tag = "v0.1.13" }
 picker = { path = "../picker" }
-logline = { git = "https://forgejo.romaine.life/ix/logline", tag = "v0.1.9" }
-one-copy = { git = "https://forgejo.romaine.life/ix/one-copy", tag = "v0.1.2" }
+logline = { git = "https://forgejo.romaine.life/ix/logline", tag = "v0.1.13" }
+one-copy = { git = "https://forgejo.romaine.life/ix/one-copy", tag = "v0.1.5" }
 # Pacific time for the info rows, from a zone database built in, as Go's
 # time/tzdata was.
 jiff = { version = "0.2.38", default-features = false, features = ["std", "tzdb-bundle-always"] }

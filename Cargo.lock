@@ -183,7 +183,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -230,8 +230,8 @@ dependencies = [
 
 [[package]]
 name = "fzt"
-version = "0.1.0"
-source = "git+https://forgejo.romaine.life/ix/fzt?tag=v0.2.134#d545d9c0a1690cd076b386583af50312e4e7493e"
+version = "0.2.138"
+source = "git+https://forgejo.romaine.life/ix/fzt?tag=v0.2.140#4956e63bb239b3387a0bf0e843eda006eacaf5e4"
 dependencies = [
  "crossterm",
  "gopath",
@@ -252,7 +252,7 @@ dependencies = [
  "gopath",
  "jiff",
  "logline",
- "one-copy 0.1.0 (git+https://forgejo.romaine.life/ix/one-copy?tag=v0.1.2)",
+ "one-copy",
  "picker",
  "tempfile",
  "windows-sys 0.61.2",
@@ -295,7 +295,7 @@ name = "fzt-picker-injector"
 version = "0.1.0"
 dependencies = [
  "fzt-picker-handoff",
- "one-copy 0.1.0 (git+https://forgejo.romaine.life/ix/one-copy?tag=v0.1.1)",
+ "one-copy",
  "windows",
  "winresource",
 ]
@@ -331,8 +331,8 @@ dependencies = [
 
 [[package]]
 name = "goos"
-version = "0.1.0"
-source = "git+https://forgejo.romaine.life/ix/goos?tag=v0.1.8#4ae26578fbf157609209c452b15fd9f12f890dfa"
+version = "0.1.11"
+source = "git+https://forgejo.romaine.life/ix/goos?tag=v0.1.13#1bb55efe68606642488889c7f431d91c6b13f1c2"
 dependencies = [
  "gopath",
  "libc",
@@ -341,8 +341,8 @@ dependencies = [
 
 [[package]]
 name = "gopath"
-version = "0.1.0"
-source = "git+https://forgejo.romaine.life/ix/gopath?tag=v0.1.4#9b85cb307481a43fcb0d4b0823b0a67f7a3a4b08"
+version = "0.1.6"
+source = "git+https://forgejo.romaine.life/ix/gopath#adf59815feded052b31ac92103dd90f212ab4d29"
 dependencies = [
  "gostrings",
  "windows-sys 0.61.2",
@@ -351,7 +351,7 @@ dependencies = [
 [[package]]
 name = "gostrings"
 version = "0.1.0"
-source = "git+https://forgejo.romaine.life/ix/gostrings?tag=v0.1.4#0cfa9cbfa783b97826a1e70c20c684c9e9447a2b"
+source = "git+https://forgejo.romaine.life/ix/gostrings#42c2b1adab4d016384f58701d4b113cba3d9148a"
 
 [[package]]
 name = "hashbrown"
@@ -515,8 +515,8 @@ checksum = "5d15f86d12da44cd8d4ec3c73984537eb7f4cadcb9776a575a0a8a05ca11005c"
 
 [[package]]
 name = "logline"
-version = "0.1.0"
-source = "git+https://forgejo.romaine.life/ix/logline?tag=v0.1.9#7552da7665ee83603f8f3bfc51befdd7fd646140"
+version = "0.1.11"
+source = "git+https://forgejo.romaine.life/ix/logline?tag=v0.1.13#a75347e91ca2d84c3e798c99172f4a26535429c2"
 dependencies = [
  "chrono",
  "gostrings",
@@ -584,16 +584,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 [[package]]
 name = "one-copy"
 version = "0.1.0"
-source = "git+https://forgejo.romaine.life/ix/one-copy?tag=v0.1.1#e6b219cd41866cb7ec7c91d8c9cd2aeec181cd72"
-dependencies = [
- "libc",
- "windows-sys 0.61.2",
-]
-
-[[package]]
-name = "one-copy"
-version = "0.1.0"
-source = "git+https://forgejo.romaine.life/ix/one-copy?tag=v0.1.2#b7c58b92ff918aa40e15f0dde9b2040431afffca"
+source = "git+https://forgejo.romaine.life/ix/one-copy?tag=v0.1.5#ae6f69dcf6a79df073b0caa61d197e97c98d1203"
 dependencies = [
  "libc",
  "windows-sys 0.61.2",
@@ -774,7 +765,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -940,7 +931,7 @@ dependencies = [
  "getrandom",
  "once_cell",
  "rustix",
- "windows-sys 0.52.0",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]
@@ -1003,7 +994,7 @@ checksum = "c6f5d3c3b1bf09027a88a6bc961fc00497d651009560b5463668dc81b0fa87a8"
 [[package]]
 name = "uniseg"
 version = "0.1.0"
-source = "git+https://forgejo.romaine.life/ix/uniseg?tag=v0.1.0#f75efd53be784e2ceff17bec67dc5d8961bdff97"
+source = "git+https://forgejo.romaine.life/ix/uniseg#9924adeb1151aa184eb520d00d08e742c0eb6516"
 
 [[package]]
 name = "version_check"
