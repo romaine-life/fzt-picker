@@ -15,9 +15,9 @@ members = [
 [workspace.dependencies]
 # The Rust fzt: folders loaded as they are entered (FZT2-15), and a terminal
 # that draws on the console, so a caller can capture the pick (FZT-84).
-fzt = { git = "https://forgejo.romaine.life/ordos/fzt", tag = "v0.2.134" }
+fzt = { git = "https://forgejo.romaine.life/ix/fzt", tag = "v0.2.134" }
 # Go's path/filepath (ATT-114).
-gopath = { git = "https://forgejo.romaine.life/ordos/gopath", tag = "v0.1.4" }
+gopath = { git = "https://forgejo.romaine.life/ix/gopath", tag = "v0.1.4" }
 
 [profile.release]
 panic = "abort"
